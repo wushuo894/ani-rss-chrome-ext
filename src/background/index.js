@@ -157,8 +157,8 @@ async function handleMessage(message, sender) {
     case 'preview:open': return openPreview(message);
     case 'preview:get': return getPreview(message.id);
     case 'groups:get': {
-      const { endpoint, query } = groupsRequest(message.subject);
-      return normalizeGroups((await callApi(await requireSettings(), endpoint, undefined, { query })).data);
+      const { endpoint, body } = groupsRequest(message.subject);
+      return normalizeGroups((await callApi(await requireSettings(), endpoint, body)).data);
     }
     case 'draft:create': {
       const body = rssToAniBody(message.source);

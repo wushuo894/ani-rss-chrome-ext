@@ -1,7 +1,7 @@
 import './sites.js';
 
 const sites = globalThis.AniRssSites;
-const endpoints = new Set(['about', 'mikanGroup', 'aniBTGroup', 'animeGardenGroup', 'rssToAni', 'previewAni', 'addAni']);
+const endpoints = new Set(['about', 'rssSource/groups', 'rssToAni', 'previewAni', 'addAni']);
 
 export function normalizeBaseUrl(value) {
   if (typeof value !== 'string' || !value.trim()) throw new Error('请填写 ANI-RSS 服务地址。');
@@ -101,10 +101,10 @@ export function groupsRequest(subject) {
     }
     url.search = '';
     url.hash = '';
-    return { endpoint: 'mikanGroup', query: { url: url.href } };
+    return { endpoint: 'rssSource/groups', body: { source: 'mikan', id: url.href } };
   }
-  if (subject.type === 'ani-bt') return { endpoint: 'aniBTGroup', query: { bgmId: subject.id } };
-  if (subject.type === 'anime-garden') return { endpoint: 'animeGardenGroup', query: { bgmId: subject.id } };
+  if (subject.type === 'ani-bt') return { endpoint: 'rssSource/groups', body: { source: 'anibt', id: subject.id } };
+  if (subject.type === 'anime-garden') return { endpoint: 'rssSource/groups', body: { source: 'ag', id: subject.id } };
   throw new Error('不支持的番剧来源。');
 }
 
@@ -114,8 +114,9 @@ export function normalizeGroups(groups) {
   for (const group of groups) {
     const feed = sites.parseFeedUrl(group?.rss);
     if (!feed) continue;
-    const label = group.label || group.name || feed.label;
-    feeds.set(feed.url, { ...feed, label, subgroup: group.label || group.name || feed.subgroup, bgmUrl: group.bgmUrl || feed.bgmUrl });
+    const name = group.name || group.label;
+    const label = name || feed.label;
+    feeds.set(feed.url, { ...feed, label, subgroup: name || feed.subgroup, bgmUrl: group.bgmUrl || feed.bgmUrl });
   }
   return [...feeds.values()];
 }

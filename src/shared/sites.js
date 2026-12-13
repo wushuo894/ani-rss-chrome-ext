@@ -188,6 +188,34 @@
       for (const name of ["href", "data-clipboard-text", "data-rss", "data-rss-url", "value"]) add(attr(element, name), element);
       if (element.tagName?.toLowerCase() === "textarea") add(element.value || element.textContent, element);
     }
+    // 新版 AniBT 详情页不再在 DOM 属性中暴露 RSS 地址，改由字幕组链接 /group/<slug> 构造标准 RSS。
+    if (subject?.type === "ani-bt") {
+      const groupLinks = all(
+        document,
+        '[data-testid="anime-release-progress-row"] a[href], section[id^="release-group-"] a[href]'
+      );
+      for (const anchor of groupLinks) {
+        if (anchor.closest?.("[data-ani-rss-extension]")) continue;
+        const linkUrl = asUrl(attr(anchor, "href"), url.href);
+        if (!linkUrl || getSite(linkUrl.href)?.type !== "ani-bt") continue;
+        const slugMatch = linkUrl.pathname.match(/^\/group\/([^/?#]+)\/?$/i);
+        if (!slugMatch) continue;
+        let slug;
+        try { slug = decodeURIComponent(slugMatch[1]).trim(); } catch { slug = slugMatch[1].trim(); }
+        if (!slug) continue;
+        const rssUrl = `${url.origin}/rss/anime.xml?bgmId=${subject.id}&groupSlug=${encodeURIComponent(slug)}`;
+        const feed = parseFeedUrl(rssUrl, url.href);
+        if (!feed) continue;
+        const name = text(anchor).slice(0, 150);
+        if (name) {
+          feed.label = `AniBT · ${name}`;
+          feed.subgroup = name;
+        }
+        const key = new URL(feed.url);
+        key.searchParams.sort();
+        if (!feeds.has(key.href)) feeds.set(key.href, feed);
+      }
+    }
     return { site, title: pageTitle(document, site, subject), feeds: [...feeds.values()], subject };
   }
 
